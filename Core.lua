@@ -9,6 +9,8 @@ ns.defaults = {
     tracker = { tooltip = true, split = true },
     errors = { keep = true, list = {} },
     procs = { enabled = true, overpower = true, revenge = true, sound = true },        -- point/x/y are added when the pop-up is dragged
+    quests = { enabled = true, hideBlizzard = true, collapsed = false, compact = false, zones = {}, focus = {},
+               bgAlpha = 0, bg = { r = 0.055, g = 0.063, b = 0.078 } },                -- x/y are added when the tracker is dragged
 }
 
 local function Merge(into, from)
@@ -77,6 +79,33 @@ local function RegisterSettings()
     layout:AddInitializer(CreateSettingsButtonInitializer("Test the pop-up", "Test", function()
         if ns.Procs then ns.Procs.Test() end
     end, "Shows the pop-up and plays the sound for a few seconds.", false))
+
+    Header("Quest tracker")
+    Checkbox(db.quests, "enabled", "Use the LuzennaForever quest tracker",
+        "Watched quests grouped by zone, with a focused quest at the top. Hover a quest for its Focus and Untrack buttons; right-click for the same as a menu. Drag the header to move it.",
+        function() if ns.Quests then ns.Quests.Apply() end end)
+    Checkbox(db.quests, "hideBlizzard", "Hide Blizzard's objective tracker",
+        "Only while the LuzennaForever tracker is on. Takes effect out of combat.",
+        function() if ns.Quests then ns.Quests.Apply() end end)
+    Checkbox(db.quests, "compact", "Compact layout",
+        "One line per quest: level, title, a tag badge and the count, \"turn in\" or who to talk to. Quests with several objectives list them below. The focused quest stays in its zone with a gold bar. Hover a quest for its full objectives.",
+        function() if ns.Quests then ns.Quests.Refresh() end end)
+    if Settings.CreateSlider and Settings.CreateSliderOptions and MinimalSliderWithSteppersMixin then
+        local setting = Settings.RegisterAddOnSetting(category, "Luzenna_TrackerOpacity", "bgAlpha", db.quests,
+            "number", "Background opacity", ns.defaults.quests.bgAlpha)
+        setting:SetValueChangedCallback(function() if ns.Quests then ns.Quests.ApplyBackground() end end)
+        local options = Settings.CreateSliderOptions(0, 1, 0.05)
+        options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+            return math.floor(value * 100 + 0.5) .. "%"
+        end)
+        Settings.CreateSlider(category, setting, options, "How solid the tracker's background is. 0% is no background at all.")
+    end
+    layout:AddInitializer(CreateSettingsButtonInitializer("Background colour", "Choose", function()
+        if ns.Quests then ns.Quests.PickBackgroundColor() end
+    end, "Opens the colour picker for the tracker's background. Raise the opacity above 0% to see it.", false))
+    layout:AddInitializer(CreateSettingsButtonInitializer("Reset tracker position", RESET, function()
+        if ns.Quests then ns.Quests.ResetPosition() end
+    end, "Puts the quest tracker back at the top right of the screen.", false))
 
     Header("Errors")
     Checkbox(db.errors, "keep", "Keep an error log",
@@ -216,5 +245,6 @@ events:SetScript("OnEvent", function(self, event, arg1)
         if ns.Bags then ns.Bags.Init() end
         if ns.Tracker then ns.Tracker.Init() end
         if ns.Procs then ns.Procs.Init() end
+        if ns.Quests then ns.Quests.Init() end
     end
 end)
